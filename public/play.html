@@ -1,0 +1,273 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join — BruinBrain</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/app.css">
+<style>
+ .box{max-width:400px;margin:0 auto;text-align:center}
+ .box input{text-align:center;font-size:18px;font-weight:700}
+ #pin{letter-spacing:6px;font-size:26px;font-weight:800}
+ .avs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 4px}
+ .av{background:#fff;border:3px solid var(--line);border-radius:13px;padding:5px;cursor:pointer}
+ .av.on{border-color:var(--lime);background:rgba(199,218,48,.12)}
+ .av img{width:100%;border-radius:50%;display:block}
+ .me{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:10px}
+ .me img{width:58px;height:58px;border-radius:50%;border:3px solid var(--lime)}
+ .tiles{margin-top:16px}
+ .tile{min-height:104px;justify-content:center;text-align:center;font-size:16px}
+ /* On a narrow phone a long word like UnboundLocalError has nowhere to go
+    beside the letter badge, so the badge moves above it and frees the width. */
+ @media (max-width:440px){
+   .tiles .tile{flex-direction:column;gap:7px;padding:15px 10px}
+   .tiles .tile .mk{width:25px;height:25px;flex:0 0 25px;font-size:12.5px}
+   .tiles .tile .tx{font-size:15px;line-height:1.3}
+ }
+ .big{font-size:clamp(30px,8vw,46px);font-weight:900;margin:18px 0 8px}
+ .score{font-size:33px;font-weight:900;color:var(--navy)}
+ .dist{display:grid;gap:8px;margin-top:18px;text-align:left}
+ .drow{display:flex;align-items:center;gap:9px}
+ .drow .k{width:23px;height:23px;border-radius:5px;display:grid;place-items:center;
+   font-weight:800;font-size:11.5px;color:#fff;flex:0 0 23px}
+ .drow .n{font-weight:800;color:var(--navy);font-size:13px;min-width:38px;text-align:right}
+ .lb{list-style:none;padding:0;margin:16px 0 0;text-align:left}
+ .lb li{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;
+   border:1px solid var(--line);border-radius:8px;margin-bottom:7px;font-weight:700;color:var(--navy)}
+ .lb img{width:28px;height:28px;border-radius:50%}
+ .lb .rk{width:24px;color:var(--sky);font-weight:900}
+ .lb .sc{margin-left:auto}
+ .qtext{font-size:18px;line-height:1.4;color:var(--navy);font-weight:700;margin:12px 0 4px}
+</style></head><body>
+<div id="hdr"></div>
+<div class="wrap wrap-narrow">
+
+  <section id="join" class="box">
+    <h1>Join the game</h1>
+    <div class="field"><label for="pin">Game code</label>
+      <input id="pin" inputmode="text" maxlength="12" placeholder="AB5SA" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></div>
+    <div class="field"><label for="name">Your name</label>
+      <input id="name" type="text" maxlength="20" placeholder="How you'll appear" autocomplete="off"></div>
+    <div class="field"><label>Pick your avatar</label><div class="avs" id="avs"></div></div>
+    <button class="btn-lg" id="go" style="width:100%">Enter game</button>
+    <p id="err" style="color:var(--pink);font-weight:600;min-height:22px;margin-top:10px"></p>
+  </section>
+
+  <section id="wait" class="hide box">
+    <div class="me"><img id="myAv" alt=""><div style="text-align:left">
+      <div style="font-size:20px;font-weight:800;color:var(--navy)" id="myName"></div>
+      <div style="color:var(--mut);font-size:14px" id="quizName"></div></div></div>
+    <p class="sub">You're in. Look up at the big screen.</p>
+    <span class="spin"></span>
+  </section>
+
+  <section id="q" class="hide">
+    <span class="badge badge-sky" id="qprog"></span>
+    <p class="qtext rtx" id="qtext"></p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="res" class="hide box">
+    <div class="big" id="verdict"></div>
+    <p id="gain" style="font-size:18px;font-weight:700;margin:0 0 6px;color:var(--navy)"></p>
+    <p id="streak" style="color:var(--sky);font-weight:700"></p>
+    <div id="scoreWrap">
+      <p style="color:var(--mut);margin-bottom:2px">Your score</p>
+      <div class="score" id="score">0</div>
+    </div>
+    <div class="dist hide" id="dist"></div>
+  </section>
+
+  <section id="over" class="hide box">
+    <div class="big" id="place"></div>
+    <div id="finalScoreWrap">
+      <p style="color:var(--mut);margin-bottom:2px">Final score</p>
+      <div class="score" id="finalScore">0</div>
+    </div>
+    <ol class="lb" id="board"></ol>
+    <a class="btn btn-ghost" href="/" style="margin-top:18px">Back to home</a>
+  </section>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+import { slimHeader, esc, LETTERS, rich, setRich } from '/brand.js';
+import { AVATARS, avatarUrl } from '/avatars.js';
+import { sfx, primeAudio } from '/sounds.js';
+document.getElementById('hdr').innerHTML = slimHeader('');
+primeAudio();
+
+const $ = id => document.getElementById(id);
+const show = id => ['join','wait','q','res','over']
+  .forEach(x => $(x).classList.toggle('hide', x !== id));
+const COLS = ['var(--navy)','var(--sky)','var(--lime)','var(--pink)'];
+
+let avatar = Math.floor(Math.random() * AVATARS.length);
+$('avs').innerHTML = AVATARS.map((a, i) =>
+  `<button class="av${i === avatar ? ' on' : ''}" data-a="${i}" title="${esc(a.name)}">
+     <img src="${avatarUrl(i)}" alt="${esc(a.name)}"></button>`).join('');
+$('avs').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  avatar = +b.dataset.a; sfx.click();
+  [...$('avs').children].forEach(c => c.classList.toggle('on', c === b));
+});
+
+/* Codes are five characters, letters and digits. Typed on a phone they can
+   arrive lowercase or with a stray space, so tidy them up rather than
+   making someone work out why a correct code was rejected. */
+const tidyCode = v => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+const urlPin = new URLSearchParams(location.search).get('pin');
+if (urlPin) { $('pin').value = tidyCode(urlPin); setTimeout(() => $('name').focus(), 60); }
+$('pin').addEventListener('input', () => $('pin').value = tidyCode($('pin').value));
+
+const s = io();
+let myScore = 0, settings = {};
+
+/* Keep just enough to prove it is the same person if the phone drops.
+   localStorage rather than sessionStorage, so closing the tab by accident
+   does not cost them their score. It goes stale after four hours, so a
+   shared phone is never haunted by somebody else's old game. */
+const KEY = 'bruinbrain.session';
+const MAX_AGE = 4 * 60 * 60 * 1000;
+const remember = (pin, token) => {
+  try { localStorage.setItem(KEY, JSON.stringify({ pin, token, at: Date.now() })); } catch {}
+};
+const recall = () => {
+  try {
+    const was = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!was || !was.token || Date.now() - (was.at || 0) > MAX_AGE) return null;
+    return was;
+  } catch { return null; }
+};
+const forget = () => { try { localStorage.removeItem(KEY); } catch {} };
+
+function join() {
+  const pin = tidyCode($('pin').value), name = $('name').value.trim();
+  if (pin.length !== 5) return $('err').textContent = 'The code is five characters, like AB5SA.';
+  if (!name) return $('err').textContent = 'Enter your name.';
+  $('err').textContent = ''; $('go').disabled = true;
+  s.emit('player:join', { pin, name, avatar }, r => {
+    $('go').disabled = false;
+    if (r.error) return $('err').textContent = r.error;
+    settings = r.settings || {};
+    remember(pin, r.token);
+    // Rejoining by name after losing the tab: the score comes back with them.
+    myScore = r.score || 0;
+    $('score').textContent = myScore;
+    $('finalScore').textContent = myScore;
+    sfx.join();
+    $('myAv').src = avatarUrl(r.avatar);
+    $('myName').textContent = r.name;
+    $('quizName').textContent = r.title;
+    show('wait');
+  });
+}
+$('go').addEventListener('click', join);
+$('name').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+
+/* Socket.IO reconnects on its own after a dead spot or a screen lock.
+   When it does, slip quietly back into the game we were already in. */
+s.on('connect', () => {
+  const was = recall();
+  if (!was || !was.token) return;
+  s.emit('player:rejoin', was, r => {
+    if (r.error) return forget();          // game is over or gone; stay put
+    settings = r.settings || {};
+    myScore  = r.score || 0;
+    $('myAv').src = avatarUrl(r.avatar);
+    $('myName').textContent = r.name;
+    $('quizName').textContent = r.title;
+    $('score').textContent = myScore;
+    show('wait');                          // the server tells us what is next
+  });
+});
+
+/* Back mid-way between questions. */
+s.on('player:hold', () => show('wait'));
+
+s.on('question:open', q => {
+  $('qprog').textContent = `Question ${q.index + 1} of ${q.total}`;
+  if (q.answered) {
+    // Rejoined after already answering this one.
+    $('qtext').textContent = 'Got it. Waiting for everyone else\u2026';
+    $('tiles').innerHTML = '';
+  } else {
+    setRich($('qtext'), q.text);
+    $('tiles').innerHTML = q.options.map((o, i) =>
+      `<button class="tile t${i}" data-c="${i}"><span class="mk" style="border:0;background:rgba(255,255,255,.22)">${LETTERS[i]}</span><span class="tx">${rich(o)}</span></button>`).join('');
+  }
+  show('q');
+});
+
+$('tiles').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  s.emit('player:answer', +b.dataset.c);
+  sfx.click();
+  $('qtext').textContent = 'Got it. Waiting for everyone else…';
+  $('tiles').innerHTML = '';
+});
+
+s.on('player:result', d => {
+  myScore = d.score;
+  $('scoreWrap').classList.toggle('hide', !d.showPoints);
+
+  if (!d.answered) {
+    $('verdict').textContent = 'No answer'; $('verdict').style.color = 'var(--mut)';
+  } else if (d.correct === null) {
+    $('verdict').textContent = 'Answer received'; $('verdict').style.color = 'var(--sky)';
+  } else if (d.correct) {
+    $('verdict').textContent = 'Correct'; $('verdict').style.color = '#5E7A00'; sfx.correct();
+  } else {
+    $('verdict').textContent = 'Not this time'; $('verdict').style.color = 'var(--pink)'; sfx.wrong();
+  }
+
+  $('gain').textContent = d.showPoints && d.gained ? `+${d.gained} points` : '';
+  $('streak').textContent = d.showPoints && d.streak >= 2 ? `🔥 ${d.streak} in a row` : '';
+  $('score').textContent = d.score;
+
+  if (d.studentResults && d.counts) {
+    const total = d.counts.reduce((a, b) => a + b, 0) || 1;
+    $('dist').innerHTML = `<p style="font-size:13px;color:var(--mut);margin:0 0 4px;text-align:center">
+        How everyone answered</p>` +
+      d.options.map((o, i) => `
+      <div class="drow">
+        <span class="k" style="background:${COLS[i]};color:${i===1||i===2?'#00243F':'#fff'}">${LETTERS[i]}</span>
+        <div class="bar-track" style="flex:1">
+          <div class="bar-fill" style="width:${d.counts[i]/total*100}%;background:${COLS[i]}"></div>
+        </div>
+        <span class="n">${d.counts[i]}</span>
+      </div>`).join('');
+    $('dist').classList.remove('hide');
+  } else $('dist').classList.add('hide');
+
+  show('res');
+});
+
+s.on('game:over', d => {
+  sfx.finish();
+  const lb = d.leaderboard;
+  $('finalScoreWrap').classList.toggle('hide', !d.showPoints);
+  if (lb) {
+    const i = lb.findIndex(p => p.score === myScore);
+    $('place').textContent = i === 0 ? '🥇 1st place' : i === 1 ? '🥈 2nd place'
+      : i === 2 ? '🥉 3rd place' : `#${i + 1} of ${lb.length}`;
+    $('board').innerHTML = lb.slice(0, 10).map((p, n) =>
+      `<li><span class="rk">${n + 1}</span><img src="${avatarUrl(p.avatar)}" alt="">
+       ${esc(p.name)}<span class="sc">${p.score}</span></li>`).join('');
+  } else {
+    $('place').textContent = 'All done';
+    $('place').style.color = 'var(--navy)';
+    $('board').innerHTML = `<p style="text-align:center;color:var(--mut)">
+      Thanks for taking part. Have a look at the big screen.</p>`;
+  }
+  $('finalScore').textContent = myScore;
+  show('over');
+});
+
+s.on('game:ended', () => {
+  forget();
+  $('verdict').textContent = 'Game ended'; $('verdict').style.color = 'var(--mut)';
+  $('gain').textContent = 'Whoever was running it has left.'; $('streak').textContent = '';
+  $('dist').classList.add('hide'); $('scoreWrap').classList.add('hide');
+  show('res');
+});
+</script>
+</body></html>

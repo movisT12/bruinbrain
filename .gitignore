@@ -1,0 +1,5 @@
+node_modules/
+bruinbrain.db
+bruinbrain.db-wal
+bruinbrain.db-shm
+.DS_Store

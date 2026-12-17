@@ -1,0 +1,21 @@
+{
+  "name": "bruinbrain",
+  "version": "1.0.0",
+  "description": "Live classroom quizzes for Sheridan College",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "seed": "node --no-warnings seed.js"
+  },
+  "author": "Movis Thakur",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.3.0",
+    "jszip": "^3.10.2",
+    "qrcode-generator": "^2.0.4",
+    "socket.io": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

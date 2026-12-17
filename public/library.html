@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quizzes — BruinBrain</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/app.css">
+<style>
+ .filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+ .chip{padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;
+   color:var(--mut);font-size:13.5px;font-weight:700;cursor:pointer}
+ .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+ .qz{display:flex;flex-direction:column}
+ .qz .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;flex:1}
+ .qz h3{margin:0;font-size:16px;line-height:1.35;color:var(--navy)}
+ .qz .meta{color:var(--mut);font-size:12.5px}
+ .qz .acts{margin-top:auto;display:flex;gap:7px;flex-wrap:wrap;padding-top:8px}
+ .srch{max-width:250px}
+</style></head><body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div class="row" style="margin-bottom:6px">
+    <h1 style="margin:0">Quiz library</h1>
+    <input class="srch spacer" id="q" type="text" placeholder="Search…" aria-label="Search quizzes">
+  </div>
+  <p class="sub">Start one as it is, or make a copy you can change.</p>
+  <div class="filters" id="filters"></div>
+  <div id="list" class="grid grid-2"><div class="empty"><span class="spin"></span></div></div>
+</div>
+<footer class="site"><span>BruinBrain</span><span class="spacer">Sheridan College</span></footer>
+
+<script type="module">
+import { header, esc, toast } from '/brand.js';
+import { sfx, primeAudio } from '/sounds.js';
+document.getElementById('hdr').innerHTML = header('library');
+primeAudio();
+
+const listEl = document.getElementById('list');
+const filtEl = document.getElementById('filters');
+const srch   = document.getElementById('q');
+let all = [], filter = 'All';
+
+async function load() {
+  all = await (await fetch('/api/quizzes')).json();
+  const subjects = ['All', ...new Set(all.map(x => x.subject))];
+  filtEl.innerHTML = subjects.map(s =>
+    `<button class="chip${s === filter ? ' on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  render();
+}
+
+function render() {
+  const term = srch.value.trim().toLowerCase();
+  let rows = filter === 'All' ? all : all.filter(x => x.subject === filter);
+  if (term) rows = rows.filter(x =>
+    x.title.toLowerCase().includes(term) || x.author.toLowerCase().includes(term));
+
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty"><p>Nothing here yet.</p>
+      <a class="btn" href="/create.html">Create a quiz</a></div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map(x => `
+    <div class="card qz fade">
+      <span class="gbar gbar-thin"></span>
+      <div class="body">
+        <div class="row" style="gap:6px">
+          <span class="badge badge-sky">${esc(x.subject)}</span>
+          ${x.mode === 'quiz'
+            ? '<span class="badge badge-pink">No scores</span>'
+            : '<span class="badge badge-lime">Scored</span>'}
+          ${x.is_bank ? '<span class="badge">Library</span>' : ''}
+        </div>
+        <h3>${esc(x.title)}</h3>
+        <div class="meta">${x.question_count} question${x.question_count === 1 ? '' : 's'}
+          · by ${esc(x.author)}${x.created_at ? ' · ' + x.created_at.slice(0, 10) : ''}</div>
+        <div class="acts">
+          <button class="btn-sm" data-host="${x.id}">Host</button>
+          <button class="btn-ghost btn-sm" data-prev="${x.id}">Preview</button>
+          <button class="btn-ghost btn-sm" data-dup="${x.id}">Duplicate</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+filtEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  filter = b.dataset.s; sfx.click();
+  [...filtEl.children].forEach(c => c.classList.toggle('on', c === b));
+  render();
+});
+srch.addEventListener('input', render);
+listEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const { host, prev, dup } = b.dataset;
+  if (host) { sfx.click(); location.href = `/host.html?quiz=${host}`; }
+  if (prev) { sfx.click(); location.href = `/create.html?quiz=${prev}&view=1`; }
+  if (dup)  { sfx.click(); location.href = `/create.html?quiz=${dup}&copy=1`; }
+});
+load();
+</script>
+</body></html>

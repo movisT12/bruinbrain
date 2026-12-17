@@ -1,0 +1,433 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host — BruinBrain</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/app.css">
+<style>
+ .panel{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);
+   box-shadow:var(--shadow);margin-bottom:22px}
+ .panel .inner{padding:26px 30px}
+ .join{display:flex;gap:34px;align-items:center;flex-wrap:wrap}
+ #qr{background:#fff;padding:12px;border-radius:9px;line-height:0}
+ .lbl{font-size:12px;color:var(--cyan);text-transform:uppercase;letter-spacing:2px;font-weight:800}
+ .url{font-size:clamp(18px,3vw,27px);font-weight:800;word-break:break-all;margin:5px 0 16px;color:#fff}
+ .pin{font-size:clamp(42px,8vw,74px);font-weight:900;letter-spacing:8px;color:#fff;line-height:1}
+ .players{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px;min-height:40px}
+ .pl{display:flex;align-items:center;gap:8px;background:var(--tint);padding:6px 14px 6px 6px;
+   border-radius:999px;font-weight:700;font-size:14.5px;border:1px solid var(--line);color:var(--navy)}
+ .pl img{width:28px;height:28px;border-radius:50%}
+ .qt{font-size:clamp(21px,3.4vw,33px);font-weight:800;margin:0;line-height:1.3;color:#fff}
+ .timer{height:9px;background:var(--tint);border-radius:999px;overflow:hidden;margin:18px 0}
+ .timer i{display:block;height:100%;background:var(--lime);width:100%;border-radius:999px}
+ .lb{list-style:none;padding:0;margin:0}
+ .lb li{display:flex;align-items:center;gap:12px;padding:11px 15px;background:#fff;
+   border:1px solid var(--line);border-radius:9px;margin-bottom:8px;font-size:16px;
+   font-weight:700;color:var(--navy)}
+ .lb img{width:32px;height:32px;border-radius:50%}
+ .lb .rk{width:28px;color:var(--sky);font-weight:900}
+ .lb .sc{margin-left:auto;color:var(--navy);font-weight:900}
+ .dist{display:grid;gap:9px;margin:16px 0}
+ .drow{display:flex;align-items:center;gap:11px}
+ .drow .k{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;
+   font-weight:800;font-size:12.5px;color:#fff;flex:0 0 26px}
+ .drow .t{flex:1;font-size:14.5px;color:var(--ink)}
+ .drow .n{font-weight:800;color:var(--navy);min-width:66px;text-align:right;font-size:14px}
+ .podium{display:flex;align-items:flex-end;justify-content:center;gap:16px;margin:26px 0}
+ .pod{text-align:center;width:112px}
+ .pod img{width:46px;height:46px;border-radius:50%;margin-bottom:7px}
+ .pod .blk{background:var(--tint);border:1px solid var(--line);border-radius:9px 9px 0 0;
+   display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+ .pod .pl8{font-weight:900;color:var(--navy);font-size:17px}
+ .pod .sc{font-weight:800;font-size:14px}
+ .rep{display:grid;gap:10px;margin-top:8px}
+ .rrow{display:flex;align-items:center;gap:12px}
+ .rrow .q{font-weight:800;color:var(--navy);width:34px;font-size:13.5px}
+ .rrow .tr{flex:1}
+ .rrow .pc{font-weight:800;width:46px;text-align:right;font-size:13.5px;color:var(--navy)}
+ @media(max-width:620px){.panel .inner{padding:20px}}
+</style></head><body>
+<div id="hdr"></div>
+
+<div class="wrap wrap-wide">
+  <div id="loading" class="empty"><span class="spin"></span><p>Getting things ready…</p></div>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="hide">
+    <div class="row" style="margin-bottom:10px">
+      <span class="badge badge-sky" id="subj"></span>
+      <span class="badge" id="qcount"></span>
+      <span class="badge" id="modeBadge"></span>
+    </div>
+    <h1 id="qtitle" style="margin-bottom:18px"></h1>
+    <div class="panel gpanel">
+      <span class="stab">S</span>
+      <div class="inner join">
+        <div id="qr"></div>
+        <div>
+          <div class="lbl">Go to</div><div class="url" id="url"></div>
+          <div class="lbl">Game code</div><div class="pin" id="pin"></div>
+        </div>
+      </div>
+      <span class="gbar"></span>
+    </div>
+    <h2 id="plcount">Waiting for players…</h2>
+    <div class="players" id="players"></div>
+    <button class="btn-lg" id="start" disabled>Start</button>
+  </section>
+
+  <!-- QUESTION -->
+  <section id="game" class="hide">
+    <div class="panel gpanel">
+      <div class="inner">
+        <div class="row" style="margin-bottom:12px">
+          <span class="lbl" id="prog"></span>
+          <span class="spacer clock" id="clock"></span>
+        </div>
+        <p class="qt rtx" id="qtext"></p>
+      </div>
+      <span class="gbar"></span>
+    </div>
+    <div class="timer hide" id="timerWrap"><i id="bar"></i></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="row" style="margin:16px 0">
+      <span class="badge badge-sky" id="answered"></span>
+      <button class="btn-ghost btn-sm" id="close">Move on</button>
+      <button class="spacer hide" id="next">Next question</button>
+    </div>
+    <div class="dist hide" id="dist"></div>
+    <ol class="lb" id="board"></ol>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="over" class="hide">
+    <div class="panel gpanel">
+      <span class="stab">S</span>
+      <div class="inner">
+        <p class="label" id="overKicker"></p>
+        <h1 style="color:#fff;margin:0 0 6px" id="overTitle">Session complete</h1>
+        <p style="color:var(--cyan);margin:0 0 18px" id="overSub"></p>
+        <div class="row" id="overChips"></div>
+      </div>
+      <span class="gbar"></span>
+    </div>
+
+    <div id="podiumWrap" class="hide">
+      <div class="podium" id="podium"></div>
+      <ol class="lb" id="finalBoard"></ol>
+    </div>
+
+    <div class="card" style="margin-top:20px"><div class="pad">
+      <h2 style="margin:0 0 18px">Class report</h2>
+      <div class="sum" id="repStats" style="margin-bottom:18px"></div>
+      <div id="repBody"></div>
+      <div class="row" style="margin-top:18px">
+        <button class="btn-ghost btn-sm" id="csv">Download for Excel</button>
+      </div>
+    </div></div>
+
+    <div class="row" style="margin-top:20px">
+      <a class="btn" href="/library.html">Run another</a>
+      <a class="btn btn-ghost" href="/">Home</a>
+    </div>
+  </section>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script type="module">
+import { slimHeader, esc, toast, LETTERS, rich, setRich } from '/brand.js';
+import { avatarUrl } from '/avatars.js';
+import { sfx, startMusic, stopMusic, primeAudio } from '/sounds.js';
+document.getElementById('hdr').innerHTML = slimHeader('Host');
+primeAudio();
+
+const $ = id => document.getElementById(id);
+const quizId = new URLSearchParams(location.search).get('quiz');
+if (!quizId) location.href = '/library.html';
+
+const s = io();
+let cfg = null, options = [], tick = null, report = null;
+
+/* If this laptop loses Wi-Fi for a moment, Socket.IO reconnects on its own.
+   Without this it would call host:create again and start a second game with
+   a new code, stranding everyone who had already joined. */
+const HKEY = 'bruinbrain.host.' + quizId;
+const HOST_MAX_AGE = 4 * 60 * 60 * 1000;
+const rememberHost = (pin, token) => {
+  try { localStorage.setItem(HKEY, JSON.stringify({ pin, token, at: Date.now() })); } catch {}
+};
+const recallHost = () => {
+  try {
+    const was = JSON.parse(localStorage.getItem(HKEY) || 'null');
+    if (!was || !was.token || Date.now() - (was.at || 0) > HOST_MAX_AGE) return null;
+    return was;
+  } catch { return null; }
+};
+const forgetHost = () => { try { localStorage.removeItem(HKEY); } catch {} };
+
+s.on('connect', () => {
+  const was = recallHost();
+  if (was && was.token) {
+    s.emit('host:resume', was, r => {
+      if (r.error) { forgetHost(); newGame(); return; }
+      paintChrome(r);
+      resumeInto(r);
+    });
+  } else newGame();
+});
+
+function newGame() {
+  s.emit('host:create', quizId, r => {
+    if (r.error) { $('loading').innerHTML =
+      `<p>${esc(r.error)}</p><a class="btn" href="/library.html">Back to quizzes</a>`; return; }
+    rememberHost(r.pin, r.hostToken);
+    paintChrome(r);
+    $('loading').classList.add('hide'); $('lobby').classList.remove('hide');
+    startMusic();
+  });
+}
+
+function paintChrome(r) {
+    cfg = r;
+    const base = (r.origin || location.origin).replace(/^https?:\/\//, '');
+    $('qtitle').textContent   = r.title;
+    $('subj').textContent     = r.subject;
+    $('qcount').textContent   = `${r.count} questions`;
+    $('modeBadge').textContent = r.mode === 'quiz' ? 'No scores' : 'Scored';
+    $('modeBadge').className   = 'badge ' + (r.mode === 'quiz' ? 'badge-pink' : 'badge-lime');
+    $('pin').textContent      = r.pin;
+    $('url').textContent      = `${base}/play.html`;
+    try {
+      const q = qrcode(0, 'M');
+      q.addData(`${r.origin || location.origin}/play.html?pin=${r.pin}`);
+      q.make();
+      $('qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 0, scalable: true });
+      const svg = $('qr').querySelector('svg');
+      if (svg) { svg.setAttribute('width', '186'); svg.setAttribute('height', '186'); }
+    } catch (e) { $('qr').innerHTML =
+      '<p style="color:#6B7D8D;font-size:12px;padding:20px;width:150px;text-align:center">QR unavailable — students can type the address</p>'; }
+    $('close').classList.toggle('hide', !!r.settings.useTimer);
+}
+
+/* Put the screen back into whatever state the game is actually in. */
+function resumeInto(r) {
+  $('loading').classList.add('hide');
+  if (r.state === 'over' && r.report) { showReport(r.report); return; }
+  if (r.state === 'lobby') {
+    $('lobby').classList.remove('hide');
+    paintPlayers(r.players || []);
+    startMusic();
+    return;
+  }
+  $('lobby').classList.add('hide'); $('game').classList.remove('hide');
+  if (r.question) {
+    openQuestion(r.question);
+    $('answered').textContent = `${r.answered} of ${(r.players || []).length} answered`;
+  }
+  if (r.state === 'closed') {
+    $('close').disabled = true;
+    $('next').textContent = r.last ? 'See how it went' : 'Next question';
+    $('next').classList.remove('hide');
+  }
+}
+
+function paintPlayers(list) {
+  $('plcount').textContent = list.length
+    ? `${list.length} player${list.length === 1 ? '' : 's'} joined`
+    : 'Waiting for players…';
+  $('players').innerHTML = list.map(p =>
+    `<span class="pl fade"><img src="${avatarUrl(p.avatar)}" alt="">${esc(p.name)}</span>`).join('');
+  $('start').disabled = list.length === 0;
+}
+
+s.on('host:players', list => {
+  const grew = list.length > $('players').children.length;
+  paintPlayers(list);
+  if (grew) sfx.join();
+});
+
+$('start').addEventListener('click', () => { stopMusic(); sfx.start(); s.emit('host:next'); });
+$('next').addEventListener('click', () => {
+  $('next').classList.add('hide'); $('dist').classList.add('hide');
+  $('board').innerHTML = ''; s.emit('host:next');
+});
+$('close').addEventListener('click', () => s.emit('host:skip'));
+
+function openQuestion(q) {
+  $('lobby').classList.add('hide'); $('game').classList.remove('hide');
+  $('prog').textContent = `Question ${q.index + 1} of ${q.total}`;
+  setRich($('qtext'), q.text);
+  options = q.options;
+  $('tiles').innerHTML = q.options.map((o, i) =>
+    `<div class="tile t${i}" id="t${i}"><span class="mk" style="border:0;background:rgba(255,255,255,.22)">${LETTERS[i]}</span><span class="tx">${rich(o)}</span></div>`).join('');
+  $('answered').textContent = '0 answered';
+  $('close').disabled = false;
+  $('dist').classList.add('hide'); $('board').innerHTML = '';
+
+  clearInterval(tick);
+  if (q.time) {
+    $('timerWrap').classList.remove('hide');
+    const bar = $('bar');
+    bar.style.transition = 'none'; bar.style.width = '100%';
+    requestAnimationFrame(() => {
+      bar.style.transition = `width ${q.time}s linear`; bar.style.width = '0%';
+    });
+    let left = q.time;
+    $('clock').textContent = left + 's';
+    tick = setInterval(() => {
+      left--; $('clock').textContent = Math.max(left, 0) + 's';
+      if (left <= 5 && left > 0) sfx.hurry();
+      if (left <= 0) clearInterval(tick);
+    }, 1000);
+  } else {
+    $('timerWrap').classList.add('hide'); $('clock').textContent = '';
+  }
+}
+
+s.on('question:open', openQuestion);
+
+s.on('host:answered', d => $('answered').textContent = `${d.n} of ${d.of} answered`);
+
+s.on('host:closed', d => {
+  clearInterval(tick);
+  $('bar').style.transition = 'none';
+  $('close').disabled = true;
+  sfx.reveal();
+  if (d.correct !== null && d.correct !== undefined)
+    [0,1,2,3].forEach(i => { const el = $('t' + i); if (el)
+      el.classList.add(i === d.correct ? 'right' : 'dim'); });
+
+  const total = d.counts.reduce((a, b) => a + b, 0) || 1;
+  $('dist').innerHTML = d.options.map((o, i) => `
+    <div class="drow">
+      <span class="k l${i}" style="background:${['var(--navy)','var(--sky)','var(--lime)','var(--pink)'][i]};
+        color:${i===1||i===2?'#00243F':'#fff'}">${LETTERS[i]}</span>
+      <span class="t rtx">${rich(o)}</span>
+      <div class="bar-track" style="flex:2">
+        <div class="bar-fill" style="width:${d.counts[i]/total*100}%;
+          background:${['var(--navy)','var(--sky)','var(--lime)','var(--pink)'][i]}"></div>
+      </div>
+      <span class="n">${d.counts[i]} (${Math.round(d.counts[i]/total*100)}%)</span>
+    </div>`).join('');
+  $('dist').classList.remove('hide');
+  $('answered').textContent = `${d.answered} of ${d.total} answered`;
+
+  if (d.leaderboard) {
+    $('board').innerHTML = d.leaderboard.slice(0, 8).map((p, i) =>
+      `<li class="fade"><span class="rk">${i + 1}</span><img src="${avatarUrl(p.avatar)}" alt="">
+       ${esc(p.name)}<span class="sc">${p.score}</span></li>`).join('');
+  }
+  $('next').textContent = d.last ? 'See how it went' : 'Next question';
+  $('next').classList.remove('hide');
+});
+
+function showReport(rep) {
+  stopMusic(); sfx.finish(); report = rep;
+  $('game').classList.add('hide'); $('over').classList.remove('hide');
+
+  const lb = cfg.settings.showLeaderboard;
+
+  // banner carries what the session actually was
+  $('overKicker').textContent = rep.mode === 'quiz' ? 'Class question' : 'Scored quiz';
+  $('overTitle').textContent  = rep.title;
+  $('overSub').textContent    = `${rep.subject} · ` + new Date().toLocaleDateString('en-CA',
+    { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const answersGiven = rep.rows.reduce((s, r) => s + r.total, 0);
+  const possible     = rep.rows.length * rep.players;
+  const chips = [
+    [rep.players, rep.players === 1 ? 'player' : 'players'],
+    [rep.rows.length, 'questions'],
+    [answersGiven, 'answers in']
+  ];
+  if (rep.average !== null) chips.push([rep.average + '%', 'got it right']);
+  if (lb && lastLb && lastLb[0]) chips.push([lastLb[0].score, 'top score']);
+  if (possible > answersGiven) chips.push([possible - answersGiven, 'missed']);
+  $('overChips').innerHTML = chips.map(([n, l]) =>
+    `<span class="chip-d"><b>${n}</b> ${l}</span>`).join('');
+
+  // stat tiles: only the ones the data supports
+  const tiles = [];
+  if (rep.average !== null) tiles.push([rep.average + '%', 'Got it right']);
+  tiles.push([rep.players, 'Took part']);
+  tiles.push([rep.rows.length, 'Questions']);
+  if (possible > 0) tiles.push([Math.round(answersGiven / possible * 100) + '%', 'Answered']);
+  $('repStats').innerHTML = tiles.map(([b, s]) =>
+    `<div class="sumi"><b>${b}</b><span>${s}</span></div>`).join('');
+
+  $('repBody').innerHTML = rep.rows.map((r, i) => {
+    const pct = r.pct;
+    const colour = pct === null ? 'var(--sky)'
+      : pct < 50 ? 'var(--pink)' : pct >= 75 ? 'var(--lime)' : 'var(--sky)';
+    const top = r.counts.indexOf(Math.max(...r.counts));
+    return `
+      <div class="rrow" style="margin-bottom:11px">
+        <span class="q">Q${i + 1}</span>
+        <div class="tr">
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct === null
+              ? (r.total ? r.counts[top] / r.total * 100 : 0) : pct}%;background:${colour}"></div>
+          </div>
+          <div style="font-size:12.5px;color:var(--mut);margin-top:4px">
+            ${esc(oneLine(r.text).slice(0, 70))}${oneLine(r.text).length > 70 ? '…' : ''}
+            ${pct === null ? ' · most picked ' + LETTERS[top] + ' (' + esc(r.options[top]) + ')' : ''}
+          </div>
+        </div>
+        <span class="pc">${pct === null ? '—' : pct + '%'}</span>
+        ${pct !== null && pct < 50 ? '<span class="badge badge-pink">worth revisiting</span>' : ''}
+      </div>`;
+  }).join('');
+
+  if (lb) {
+    $('podiumWrap').classList.remove('hide');
+  }
+}
+
+/* A question may run over several lines; a summary row gets one. */
+const oneLine = t => String(t).replace(/```/g, ' ').replace(/\s+/g, ' ').trim();
+
+s.on('game:report', showReport);
+
+s.on('game:over', () => {}); // host uses game:report
+
+// podium is filled from the last leaderboard we saw
+let lastLb = null;
+s.on('host:closed', d => { if (d.leaderboard) lastLb = d.leaderboard; });
+s.on('game:report', () => {
+  if (!lastLb || !cfg.settings.showLeaderboard) return;
+  const top3 = lastLb.slice(0, 3);
+  const heights = { 0: 104, 1: 80, 2: 64 };
+  const order = top3.length >= 3 ? [1, 0, 2] : top3.map((_, i) => i);
+  $('podium').innerHTML = order.filter(i => top3[i]).map(i => {
+    const p = top3[i], col = ['var(--lime)', 'var(--sky)', 'var(--pink)'][i];
+    return `<div class="pod">
+      <img src="${avatarUrl(p.avatar)}" alt="" style="border:3px solid ${col}">
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">${esc(p.name)}</div>
+      <div class="blk" style="height:${heights[i]}px">
+        <span class="pl8">${['1st','2nd','3rd'][i]}</span>
+        <span class="sc" style="color:${col === 'var(--lime)' ? '#5E7A00' : col}">${p.score}</span>
+      </div></div>`;
+  }).join('');
+  $('finalBoard').innerHTML = lastLb.slice(3, 10).map((p, i) =>
+    `<li><span class="rk">${i + 4}</span><img src="${avatarUrl(p.avatar)}" alt="">
+     ${esc(p.name)}<span class="sc">${p.score}</span></li>`).join('');
+});
+
+$('csv').addEventListener('click', () => {
+  if (!report) return;
+  const rows = [['Question','Text','Correct %','Total answers',
+    ...LETTERS.slice(0, 4).map(l => 'Picked ' + l)]];
+  report.rows.forEach((r, i) => rows.push([
+    'Q' + (i + 1), r.text.replace(/"/g, "'"), r.pct === null ? '' : r.pct, r.total,
+    ...[0,1,2,3].map(j => r.counts[j] ?? '')
+  ]));
+  const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `${report.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-class-report.csv`;
+  a.click();
+  toast('Downloaded');
+});
+
+s.on('game:ended', () => toast('Game ended', true));
+</script>
+</body></html>

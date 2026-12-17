@@ -1,0 +1,172 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BruinBrain — Sheridan College</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/app.css">
+<style>
+ .hero{position:relative;border-radius:var(--r);overflow:hidden;margin-bottom:26px;
+   box-shadow:var(--shadow);border:1px solid var(--line)}
+ .hero .inner{padding:34px 36px}
+ .hero h1{color:#fff;font-size:clamp(26px,4.6vw,40px);margin:0 0 10px;letter-spacing:-1px}
+ .hero p.lead{color:#D6E5F0;margin:0 0 22px;font-size:15px;max-width:470px;line-height:1.55}
+
+ .picker{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ .pick{display:block;text-align:left;padding:22px;border-radius:11px;
+   border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.09);
+   cursor:pointer;color:#fff;font-family:var(--font)}
+ .pick:hover{background:rgba(255,255,255,.18);border-color:var(--lime);filter:none}
+ .pick:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+ .pick .ic{font-size:27px;display:block;margin-bottom:10px}
+ .pick b{display:block;font-size:18px;margin-bottom:5px;color:#fff}
+ .pick span{display:block;font-size:13.5px;color:#C7DCEC;font-weight:400;line-height:1.5}
+ @media(max-width:620px){.picker{grid-template-columns:1fr}.hero .inner{padding:24px 22px}}
+
+ .pinrow{display:flex;gap:10px;flex-wrap:wrap}
+ .pinrow input{max-width:230px;text-align:center;font-size:24px;font-weight:800;
+   letter-spacing:6px;padding:13px}
+ .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+ .way{display:block;text-decoration:none;color:inherit;background:var(--card);
+   border:1px solid var(--line);border-radius:var(--r);padding:20px;
+   box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+ .way:hover{border-color:var(--sky);transform:translateY(-2px)}
+ .way h3{margin:10px 0 6px;font-size:16px;color:var(--navy)}
+ .way p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.5}
+ .ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;
+   background:var(--tint);font-size:18px}
+ .switch{margin-top:22px;font-size:13.5px;color:var(--mut)}
+ .switch button{background:none;border:0;color:var(--pink);font-weight:700;
+   padding:0;font-size:13.5px;text-decoration:underline;cursor:pointer}
+ .switch button:hover{filter:none}
+</style></head><body>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <!-- student -->
+  <section id="joinView" class="hide">
+    <div class="hero gpanel">
+      <span class="stab">S</span>
+      <div class="inner">
+        <p class="label">Join a game</p>
+        <h1>Enter your code.</h1>
+        <p class="lead">It's on the big screen at the front of the room.</p>
+        <div class="pinrow">
+          <input id="pin" inputmode="text" maxlength="12" placeholder="AB5SA" autocapitalize="characters" autocorrect="off" spellcheck="false"
+                 aria-label="Game code" autocomplete="off">
+          <button class="btn-lg" id="joinBtn">Join game</button>
+        </div>
+      </div>
+      <span class="gbar"></span>
+    </div>
+    <p class="switch">Wrong one? <button data-switch>Go back</button></p>
+  </section>
+
+  <!-- host -->
+  <section id="hostView" class="hide">
+    <div class="hero gpanel">
+      <span class="stab">S</span>
+      <div class="inner">
+        <p class="label">Hosting</p>
+        <h1>What would you like to run?</h1>
+        <p class="lead">Put this screen on the projector. Everyone joins with the code that appears.</p>
+      </div>
+      <span class="gbar"></span>
+    </div>
+    <div class="ways">
+      <a class="way" href="/library.html">
+        <div class="ico">📚</div><h3>Use a ready-made quiz</h3>
+        <p>Pick one and start. Nothing to write.</p>
+      </a>
+      <a class="way" href="/create.html">
+        <div class="ico">✏️</div><h3>Write your own quiz</h3>
+        <p>Your questions. Everyone answers on their phone and races for points.</p>
+      </a>
+      <a class="way" href="/create.html?mode=quiz">
+        <div class="ico">📊</div><h3>Ask the class a question</h3>
+        <p>No scores, no winners. Just see how everyone answered.</p>
+      </a>
+    </div>
+    <p class="switch">Wrong one? <button data-switch>Go back</button></p>
+  </section>
+</div>
+
+<footer class="site"><span>BruinBrain</span><span class="spacer">Sheridan College</span></footer>
+
+<!-- role popup — shows on every visit -->
+<div class="modal" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleQ" hidden>
+  <div class="box gpanel">
+    <span class="stab">S</span>
+    <div class="inner">
+      <h1 id="roleQ" style="color:#fff;font-size:clamp(24px,4vw,32px);margin:0 0 20px;letter-spacing:-.6px">
+        Are you joining or running the game?</h1>
+      <div class="picker">
+        <button class="pick" data-role="join">
+          <span class="ic">📱</span><b>I'm joining</b>
+          <span>Someone gave you a code to type in.</span>
+        </button>
+        <button class="pick" data-role="host">
+          <span class="ic">🎛️</span><b>I'm running it</b>
+          <span>You're leading the class today.</span>
+        </button>
+      </div>
+    </div>
+    <span class="gbar"></span>
+  </div>
+</div>
+
+<script type="module">
+import { header } from '/brand.js';
+import { sfx, primeAudio } from '/sounds.js';
+primeAudio();
+
+const $ = id => document.getElementById(id);
+const modal = $('roleModal');
+const paintHeader = role => { $('hdr').innerHTML = header('home', role); };
+
+function openPicker() {
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => modal.querySelector('.pick')?.focus(), 60);
+}
+function setRole(role) {
+  sfx.click();
+  modal.hidden = true;
+  document.body.style.overflow = '';
+  $('joinView').classList.toggle('hide', role !== 'join');
+  $('hostView').classList.toggle('hide', role !== 'host');
+  paintHeader(role);
+  if (role === 'join') setTimeout(() => $('pin').focus(), 80);
+  window.scrollTo({ top: 0 });
+}
+
+// Always ask, every single visit.
+paintHeader(null);
+openPicker();
+
+document.querySelectorAll('[data-role]').forEach(b =>
+  b.addEventListener('click', () => setRole(b.dataset.role)));
+document.querySelectorAll('[data-switch]').forEach(b =>
+  b.addEventListener('click', () => { sfx.click(); paintHeader(null); openPicker(); }));
+
+// keep focus inside the popup, and let Escape fall through to joining
+modal.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { setRole('join'); return; }
+  if (e.key !== 'Tab') return;
+  const items = [...modal.querySelectorAll('.pick')];
+  const i = items.indexOf(document.activeElement);
+  e.preventDefault();
+  items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+});
+
+const pin = $('pin');
+const tidyCode = v => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+const go = () => {
+  const v = tidyCode(pin.value);
+  if (v.length !== 5) { pin.focus(); pin.style.borderColor = 'var(--pink)'; return; }
+  sfx.click(); location.href = `/play.html?pin=${v}`;
+};
+$('joinBtn').addEventListener('click', go);
+pin.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+pin.addEventListener('input', () => {
+  pin.value = tidyCode(pin.value); pin.style.borderColor = '';
+});
+</script>
+</body></html>

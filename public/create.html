@@ -1,0 +1,524 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create a quiz — BruinBrain</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/app.css">
+<style>
+ .steps{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+ .step{display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;
+   background:#fff;border:1px solid var(--line);font-size:13.5px;font-weight:700;color:var(--mut)}
+ .step.on{border-color:var(--sky);color:var(--ink)}
+ .step.done{border-color:var(--lime);color:#5E7A00}
+ .step .n{width:20px;height:20px;border-radius:50%;background:var(--tint);
+   display:grid;place-items:center;font-size:11.5px;color:var(--mut)}
+ .step.on .n{background:var(--sky);color:#00243F}
+ .step.done .n{background:var(--lime);color:#2A3600}
+
+ .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+ .mode{text-align:left;padding:16px;border-radius:9px;border:2px solid var(--line);
+   background:#fff;cursor:pointer;color:var(--ink);display:block}
+ .mode:hover{border-color:var(--sky);filter:none}
+ .mode.on{border-color:var(--pink);background:rgba(206,42,116,.04)}
+ .mode b{display:block;font-size:15px;color:var(--navy);margin-bottom:4px}
+ .mode span{font-size:13px;color:var(--mut);font-weight:400;line-height:1.45;display:block}
+
+ .opts-wrap{border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
+ .qcard{margin-bottom:14px}
+ .qhead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+ .qnum{width:28px;height:28px;border-radius:7px;background:var(--sky);color:#00243F;
+   display:grid;place-items:center;font-weight:800;flex:0 0 28px;font-size:13px}
+ .ans{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+   border:2px solid transparent;margin-bottom:9px}
+ .ans.c0{background:rgba(0,55,103,.07)} .ans.c1{background:rgba(0,178,206,.11)}
+ .ans.c2{background:rgba(199,218,48,.15)} .ans.c3{background:rgba(206,42,116,.08)}
+ .ans.sel{border-color:var(--lime)}
+ .ans input[type=text]{border:0;background:transparent;padding:5px;font-size:14.5px}
+ .ans input[type=text]:focus{box-shadow:none}
+ .ltr{width:26px;height:26px;flex:0 0 26px;border-radius:6px;display:grid;place-items:center;
+   font-weight:800;font-size:12.5px;color:#fff}
+ .l0{background:var(--navy)} .l1{background:var(--sky);color:#00243F}
+ .l2{background:var(--lime);color:#2A3600} .l3{background:var(--pink)}
+ .mk{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid #A7B6C3;
+   cursor:pointer;display:grid;place-items:center;background:#fff;padding:0}
+ .mk.on{border-color:var(--lime);background:var(--lime);color:#2A3600;font-weight:800}
+ .mk:hover{filter:none;border-color:var(--sky)}
+ .rmopt{background:transparent;border:0;color:var(--mut);font-size:17px;padding:0 4px;
+   cursor:pointer;line-height:1}
+ .rmopt:hover{color:var(--pink);filter:none}
+ .tiny{width:92px!important}
+ .errbox{background:rgba(206,42,116,.08);border:1px solid var(--pink);border-radius:8px;
+   padding:12px 15px;margin-bottom:16px;font-size:14px;color:var(--ink)}
+ .bar{position:sticky;bottom:0;background:rgba(247,249,251,.96);backdrop-filter:blur(8px);
+   border-top:1px solid var(--line);padding:14px 0;margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+ .sum{margin-bottom:20px}
+ .rv{margin-bottom:14px}
+ .rv .qt{font-size:19px;font-weight:700;margin:0 0 16px;line-height:1.4;color:var(--navy)}
+ .freeze{background:var(--tint);border:1px solid var(--line);border-left:4px solid var(--pink);
+   border-radius:8px;padding:14px 16px;margin-bottom:18px;font-size:14px;line-height:1.55}
+ .freeze b{color:var(--navy)}
+</style></head><body>
+<div id="hdr"></div>
+
+<div class="wrap wrap-narrow">
+  <div class="steps">
+    <div class="step on" id="s1"><span class="n">1</span> Details</div>
+    <div class="step" id="s2"><span class="n">2</span> Questions</div>
+    <div class="step" id="s3"><span class="n">3</span> Check it</div>
+  </div>
+  <div id="errBox" class="errbox hide"></div>
+
+  <section id="editView">
+    <h1 id="pageTitle">Create a quiz</h1>
+
+    <div class="card" style="margin-bottom:20px"><div class="pad">
+      <div class="field">
+        <label>What kind?</label>
+        <div class="modes">
+          <button type="button" class="mode on" data-mode="game">
+            <b>🏆 Quiz with scores</b>
+            <span>Everyone races for points and sees who is winning. Good for revision.</span>
+          </button>
+          <button type="button" class="mode" data-mode="quiz">
+            <b>📊 Just a question</b>
+            <span>No scores and no winners. Good for opinions and quick check-ins.</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="title">Quiz title</label>
+        <input id="title" type="text" maxlength="90" placeholder="e.g. Week 5 — Loops and Functions">
+      </div>
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="subject">Subject</label>
+          <input id="subject" type="text" maxlength="40" placeholder="Python" list="subjects">
+          <datalist id="subjects"><option>Python</option><option>HTML</option><option>CSS</option>
+            <option>JavaScript</option><option>SQL</option><option>Networking</option>
+            <option>Java</option><option>C#</option><option>Math</option><option>General</option></datalist>
+        </div>
+        <div class="field">
+          <label for="author">Your name</label>
+          <input id="author" type="text" maxlength="50" placeholder="So people know who made it">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="role">You are a</label>
+        <select id="role"><option value="student">Student</option>
+          <option value="prof">Professor</option><option value="tutor">Tutor</option></select>
+      </div>
+
+      <div class="opts-wrap">
+        <label style="margin-top:12px">Options</label>
+        <div id="toggles"></div>
+      </div>
+    </div></div>
+
+    <h2>Questions</h2>
+    <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn-ghost btn-sm" id="importBtn" type="button">Bring in questions from a file</button>
+      <input type="file" id="importFile" accept=".docx,.pptx,.txt,.md" hidden>
+    </div>
+    <div id="importNotes"></div>
+    <div id="qs"></div>
+    <button class="btn-ghost" id="addQ" style="width:100%">+ Add question</button>
+
+    <div class="bar">
+      <button id="toReview">Next: have a look →</button>
+      <a class="btn btn-ghost" href="/library.html">Cancel</a>
+      <span class="spacer" id="count" style="align-self:center;color:var(--mut);font-size:14px"></span>
+    </div>
+  </section>
+
+  <section id="reviewView" class="hide">
+    <h1>Have a look before you start</h1>
+    <div class="freeze" id="freezeNote"></div>
+    <div class="sum" id="sum"></div>
+    <div id="rv"></div>
+    <div class="bar">
+      <button id="publish">Looks good — save it</button>
+      <button class="btn-ghost" id="back">← Back to editing</button>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { header, esc, toast, LETTERS, rich, setRich } from '/brand.js';
+import { sfx, primeAudio } from '/sounds.js';
+document.getElementById('hdr').innerHTML = header('create');
+primeAudio();
+
+const $ = id => document.getElementById(id);
+const params   = new URLSearchParams(location.search);
+const quizId   = params.get('quiz');
+const isCopy   = params.get('copy') === '1';
+const viewOnly = params.get('view') === '1';
+
+const TOGGLES = [
+  ['showPoints',       'Keep score',            'Faster answers are worth more.'],
+  ['showLeaderboard',  'Show who is winning',   'A ranking appears on the big screen.'],
+  ['useTimer',         'Put a clock on it',     'Turn this off to move on whenever you like.'],
+  ['revealAnswer',     'Show the right answer',  'It lights up once everyone has answered.'],
+  ['studentResults',   'Let them see the results', 'Everyone sees how the class answered.'],
+  ['shuffleQuestions', 'Mix up the questions',   'A different order each time you run it.'],
+  ['shuffleAnswers',   'Mix up the answers',     'So nobody can just copy their neighbour.']
+];
+const PRESET = {
+  game: { showPoints:true,  showLeaderboard:true,  useTimer:true,  revealAnswer:true,
+          studentResults:true, shuffleQuestions:false, shuffleAnswers:false },
+  quiz: { showPoints:false, showLeaderboard:false, useTimer:false, revealAnswer:false,
+          studentResults:true, shuffleQuestions:false, shuffleAnswers:false }
+};
+
+let mode = 'game';
+let settings = { ...PRESET.game };
+let questions = [];
+let graceMinutes = 0;
+
+const blank = () => ({ text:'', options:['','','',''], correct: mode === 'game' ? 0 : null, time:20 });
+
+/* ---------- mode + toggles ---------- */
+function paintMode() {
+  document.querySelectorAll('.mode').forEach(b =>
+    b.classList.toggle('on', b.dataset.mode === mode));
+}
+function paintToggles() {
+  $('toggles').innerHTML = TOGGLES.map(([k, label, hint]) => `
+    <label class="tog">
+      <input type="checkbox" data-t="${k}" ${settings[k] ? 'checked' : ''}>
+      <span class="sw"></span>
+      <span class="tx">${label}<small>${hint}</small></span>
+    </label>`).join('');
+}
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
+  if (mode === b.dataset.mode) return;
+  mode = b.dataset.mode;
+  settings = { ...PRESET[mode] };
+  if (mode === 'game') questions.forEach(q => { if (q.correct === null) q.correct = 0; });
+  sfx.click(); paintMode(); paintToggles(); renderQs();
+}));
+$('toggles').addEventListener('change', e => {
+  const k = e.target.dataset.t; if (!k) return;
+  settings[k] = e.target.checked;
+  if (k === 'useTimer') renderQs();
+});
+
+/* ---------- questions ---------- */
+function renderQs() {
+  $('qs').innerHTML = questions.map((q, i) => `
+    <div class="card qcard fade"><div class="pad">
+      <div class="qhead">
+        <div class="qnum">${i + 1}</div>
+        <strong style="font-size:14.5px;color:var(--navy)">Question ${i + 1}</strong>
+        <span class="spacer"></span>
+        <button class="btn-ghost btn-sm" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="btn-ghost btn-sm" data-down="${i}" ${i === questions.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="btn-ghost btn-sm" data-rm="${i}" ${questions.length === 1 ? 'disabled' : ''}>Remove</button>
+      </div>
+      <div class="field">
+        <div class="row" style="align-items:baseline;margin-bottom:5px">
+          <label style="margin:0">Your question</label>
+          <span class="spacer"></span>
+          <button type="button" class="btn-ghost btn-sm" data-code="${i}"
+            title="Keep code on its own lines, in a code box">Add a code box</button>
+        </div>
+        <textarea rows="${/```/.test(q.text) ? 6 : 2}" data-qt="${i}" maxlength="600"
+          class="${/```/.test(q.text) ? 'mono' : ''}"
+          placeholder="Type your question here">${esc(q.text)}</textarea>
+      </div>
+      <label>Answers ${mode === 'game'
+        ? '— tick the right one'
+        : '— tick the right one, or leave them all blank'}</label>
+      ${q.options.map((o, j) => `
+        <div class="ans c${j} ${q.correct === j ? 'sel' : ''}">
+          <div class="ltr l${j}">${LETTERS[j]}</div>
+          <input type="text" data-opt="${i}-${j}" maxlength="120"
+            value="${esc(o)}" placeholder="Answer ${LETTERS[j]}">
+          <button class="mk ${q.correct === j ? 'on' : ''}" data-cor="${i}-${j}"
+            title="${q.correct === j ? 'Correct answer — click to clear' : 'Mark as correct'}"
+            >${q.correct === j ? '✓' : ''}</button>
+          ${q.options.length > 2
+            ? `<button class="rmopt" data-rmopt="${i}-${j}" title="Remove this answer">×</button>`
+            : ''}
+        </div>`).join('')}
+      <div class="row" style="margin-top:4px">
+        ${q.options.length < 4
+          ? `<button class="btn-ghost btn-sm" data-addopt="${i}">+ Add answer</button>` : ''}
+        <span style="font-size:13px;color:${q.correct === null ? 'var(--mut)' : '#5E7A00'};font-weight:600">
+          ${q.correct === null
+            ? 'No right answer'
+            : '✓ Correct: ' + LETTERS[q.correct]}</span>
+      </div>
+      ${settings.useTimer ? `
+      <div style="margin-top:14px">
+        <label>Seconds to answer</label>
+        <input class="tiny" type="number" min="5" max="300" step="5" data-time="${i}" value="${q.time}">
+      </div>` : ''}
+    </div></div>`).join('');
+  $('count').textContent = `${questions.length} question${questions.length === 1 ? '' : 's'}`;
+}
+
+$('qs').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.qt !== undefined) questions[+t.dataset.qt].text = t.value;
+  if (t.dataset.opt) { const [i, j] = t.dataset.opt.split('-').map(Number); questions[i].options[j] = t.value; }
+  if (t.dataset.time !== undefined) questions[+t.dataset.time].time = Number(t.value);
+});
+
+$('qs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.cor !== undefined) {
+    const [i, j] = d.cor.split('-').map(Number);
+    if (questions[i].correct === j) {
+      if (mode === 'game') { toast('A scored quiz needs a right answer on every question.', true); return; }
+      questions[i].correct = null;
+    } else questions[i].correct = j;
+    sfx.click(); renderQs(); return;
+  }
+  if (d.addopt !== undefined) {
+    const q = questions[+d.addopt];
+    if (q.options.length < 4) { q.options.push(''); sfx.click(); renderQs(); } return;
+  }
+  if (d.rmopt !== undefined) {
+    const [i, j] = d.rmopt.split('-').map(Number);
+    const q = questions[i];
+    if (q.options.length <= 2) return;
+    q.options.splice(j, 1);
+    if (q.correct === j) q.correct = mode === 'game' ? 0 : null;
+    else if (q.correct !== null && q.correct > j) q.correct--;
+    sfx.click(); renderQs(); return;
+  }
+  if (d.rm !== undefined && questions.length > 1) { questions.splice(+d.rm, 1); sfx.click(); renderQs(); }
+  if (d.up !== undefined) { const i = +d.up; [questions[i-1], questions[i]] = [questions[i], questions[i-1]]; sfx.click(); renderQs(); }
+  if (d.down !== undefined) { const i = +d.down; [questions[i+1], questions[i]] = [questions[i], questions[i+1]]; sfx.click(); renderQs(); }
+});
+
+$('addQ').addEventListener('click', () => {
+  if (questions.length >= 50) return toast('Fifty questions is the maximum.', true);
+  questions.push(blank()); sfx.click(); renderQs();
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+});
+
+/* ---------- code boxes ---------- */
+/* Three backticks fence a block. The button writes them so nobody has to
+   know that, and the box keeps every line break and every space. */
+$('qs').addEventListener('click', e => {
+  const b = e.target.closest('[data-code]');
+  if (!b) return;
+  const i = Number(b.dataset.code);
+  const ta = document.querySelector(`[data-qt="${i}"]`);
+  if (!ta) return;
+
+  const st = ta.selectionStart ?? ta.value.length;
+  const en = ta.selectionEnd ?? ta.value.length;
+  const picked = ta.value.slice(st, en) || 'your code here';
+  const before = ta.value.slice(0, st);
+  const after  = ta.value.slice(en);
+  const lead   = before && !before.endsWith('\n') ? '\n' : '';
+
+  ta.value = `${before}${lead}\u0060\u0060\u0060\n${picked}\n\u0060\u0060\u0060\n${after}`;
+  questions[i].text = ta.value;
+  ta.rows = Math.max(6, ta.rows);
+  ta.classList.add('mono');
+  const at = before.length + lead.length + 4;
+  ta.focus();
+  ta.setSelectionRange(at, at + picked.length);
+  sfx.click();
+});
+
+/* ---------- bringing in a Word or PowerPoint file ---------- */
+const readAsBase64 = file => new Promise((resolve, reject) => {
+  const fr = new FileReader();
+  fr.onload  = () => resolve(String(fr.result).split(',')[1] || '');
+  fr.onerror = () => reject(new Error('That file could not be read.'));
+  fr.readAsDataURL(file);
+});
+
+$('importBtn').addEventListener('click', () => $('importFile').click());
+
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) return toast('That file is bigger than 10 MB.', true);
+
+  const btn = $('importBtn');
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Reading the file…';
+
+  try {
+    const data = await readAsBase64(file);
+    const res  = await fetch('/api/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, data })
+    });
+    const r = await res.json();
+    if (r.error) throw new Error(r.error);
+    if (!r.questions || !r.questions.length)
+      throw new Error('No questions were found in that file. Each question needs at least two answers under it.');
+
+    // Clear the blank starter question rather than leaving an empty one on top.
+    const starter = questions.length === 1 && !questions[0].text.trim()
+      && questions[0].options.every(o => !o.trim());
+    if (starter) questions = [];
+
+    const room  = Math.max(0, 50 - questions.length);
+    const added = r.questions.slice(0, room);
+    for (const q of added) {
+      const options = q.options.slice(0, 4);
+      while (options.length < 2) options.push('');
+      questions.push({
+        text: q.text,
+        options,
+        correct: mode === 'game' ? (Number.isInteger(q.correct) ? q.correct : 0) : q.correct,
+        time: q.time || 20
+      });
+    }
+
+    const notes = [...(r.notes || [])];
+    if (r.questions.length > room)
+      notes.push(`${r.questions.length - room} did not fit and were left out.`);
+    if (mode === 'game' && added.some(q => !Number.isInteger(q.correct)))
+      notes.push('Tick the right answer on any question that is missing one.');
+
+    $('importNotes').innerHTML = `
+      <div class="freeze" style="border-left-color:var(--sky);margin-bottom:14px">
+        <b>Brought in ${added.length} question${added.length === 1 ? '' : 's'}. Have a look through them.</b>
+        ${notes.length ? '<div style="margin-top:6px">' + notes.map(esc).join(' ') + '</div>' : ''}
+      </div>`;
+    sfx.reveal();
+    renderQs();
+    $('importNotes').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    toast(err.message || 'That file could not be read.', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+
+/* ---------- validate + review ---------- */
+function validate() {
+  if (!$('title').value.trim()) return 'Give the quiz a title.';
+  for (const [i, q] of questions.entries()) {
+    const n = i + 1;
+    if (!q.text.trim()) return `Question ${n} has no text.`;
+    if (q.options.some(o => !o.trim())) return `Question ${n}: fill in every answer.`;
+    if (mode === 'game' && q.correct === null) return `Question ${n}: tick which answer is right.`;
+    if (settings.useTimer && (q.time < 5 || q.time > 300)) return `Question ${n}: time must be 5–300 seconds.`;
+  }
+  return null;
+}
+const showErr = m => { $('errBox').textContent = m; $('errBox').classList.remove('hide');
+  window.scrollTo({ top: 0, behavior: 'smooth' }); };
+const hideErr = () => $('errBox').classList.add('hide');
+
+$('toReview').addEventListener('click', () => {
+  hideErr();
+  const err = validate(); if (err) return showErr(err);
+
+  $('freezeNote').innerHTML = graceMinutes > 0
+    ? `<b>You have ${graceMinutes} minutes to fix any typos after this.</b>`
+    : `<b>Once you start, this can't be changed.</b>`;
+
+  const total = questions.reduce((s, q) => s + (settings.useTimer ? q.time : 30), 0);
+  $('sum').innerHTML = `
+    <div class="sumi"><b>${questions.length}</b><span>Questions</span></div>
+    <div class="sumi"><b>${Math.max(1, Math.ceil(total / 60))}</b><span>Minutes</span></div>
+    <div class="sumi"><b>${settings.showPoints ? questions.length * 1000 : '—'}</b><span>Top score possible</span></div>
+    <div class="sumi"><b>${mode === 'game' ? 'Scored' : 'No scores'}</b><span>Type</span></div>`;
+
+  $('rv').innerHTML = questions.map((q, i) => `
+    <div class="card rv fade"><div class="pad">
+      <div class="row" style="gap:7px;margin-bottom:12px">
+        <span class="badge">Question ${i + 1} of ${questions.length}</span>
+        ${settings.useTimer ? `<span class="badge badge-sky">${q.time}s</span>` : ''}
+      </div>
+      <p class="qt rtx">${rich(q.text)}</p>
+      <div class="tiles${q.options.length === 3 ? '' : ''}">
+        ${q.options.map((o, j) => `
+          <div class="tile t${j} ${q.correct === null ? '' : (q.correct === j ? 'right' : 'dim')}">
+            <span class="mk" style="border:0;background:rgba(255,255,255,.22);color:inherit">${LETTERS[j]}</span><span class="tx">${rich(o)}</span>
+          </div>`).join('')}
+      </div>
+      <p style="margin:14px 0 0;font-size:13.5px;font-weight:700;
+        color:${q.correct === null ? 'var(--mut)' : '#5E7A00'}">
+        ${q.correct === null
+          ? 'No right answer — everyone just sees the results'
+          : '✓ Correct answer: ' + LETTERS[q.correct] + ' — ' + esc(q.options[q.correct])}</p>
+    </div></div>`).join('');
+
+  $('editView').classList.add('hide'); $('reviewView').classList.remove('hide');
+  $('s2').className = 'step done'; $('s3').className = 'step on';
+  sfx.reveal(); window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+$('back').addEventListener('click', () => {
+  $('reviewView').classList.add('hide'); $('editView').classList.remove('hide');
+  $('s3').className = 'step'; $('s2').className = 'step on'; sfx.click();
+});
+
+$('publish').addEventListener('click', async () => {
+  const btn = $('publish'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Saving…';
+  const body = {
+    title: $('title').value, subject: $('subject').value || 'General',
+    author: $('author').value || 'Anonymous', role: $('role').value,
+    mode, settings, questions
+  };
+  const r = await fetch('/api/quizzes', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    btn.disabled = false; btn.textContent = 'Looks good — save it';
+    $('reviewView').classList.add('hide'); $('editView').classList.remove('hide');
+    $('s3').className = 'step'; $('s2').className = 'step on';
+    return showErr(j.error || 'Could not save the quiz.');
+  }
+  sfx.finish(); toast('Saved');
+  setTimeout(() => location.href = '/library.html', 800);
+});
+
+/* ---------- init ---------- */
+async function init() {
+  try { graceMinutes = (await (await fetch('/api/config')).json()).graceMinutes || 0; } catch (e) {}
+
+  // ?mode=quiz opens the builder as a poll — same form, Quiz mode preselected
+  const wantMode = params.get('mode');
+  if (!quizId && (wantMode === 'quiz' || wantMode === 'game')) {
+    mode = wantMode;
+    settings = { ...PRESET[mode] };
+    if (mode === 'quiz') {
+      $('pageTitle').textContent = 'Ask the class a question';
+      document.querySelector('.sub').textContent =
+        'No scores and no winners — everyone just sees how the class answered.';
+      $('subject').placeholder = 'General';
+    }
+  }
+
+  if (quizId) {
+    const r = await fetch(`/api/quizzes/${quizId}`);
+    if (r.ok) {
+      const q = await r.json();
+      mode = q.mode === 'quiz' ? 'quiz' : 'game';
+      settings = { ...PRESET[mode], ...q.settings };
+      $('title').value   = isCopy ? q.title + ' (copy)' : q.title;
+      $('subject').value = q.subject;
+      $('author').value  = isCopy ? '' : q.author;
+      $('role').value    = q.role || 'student';
+      questions = q.questions.map(x => ({ ...x, options: [...x.options] }));
+      $('pageTitle').textContent = isCopy ? 'Duplicate quiz' : 'Preview quiz';
+      if (!isCopy && !viewOnly) showErr(
+        'This one is already in use, so it can\'t be changed. Make a copy if you want your own version.');
+    }
+  }
+  if (!questions.length) questions = [blank()];
+  paintMode(); paintToggles(); renderQs();
+  document.title = (mode === 'quiz' ? 'Ask the class' : 'Create a quiz') + ' — BruinBrain';
+  if (viewOnly || (quizId && !isCopy)) $('toReview').click();
+}
+init();
+</script>
+</body></html>
