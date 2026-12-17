@@ -62,27 +62,12 @@ const banks = [
   { text: 'Which device forwards packets between networks?', options: ['Switch','Hub','Router','Repeater'], correct: 2, time: 20 } ] },
 ];
 
-const polls = [
-{ title: 'Class check-in (example poll)', subject: 'General', author: 'BruinBrain Library',
-  role: 'prof', mode: 'quiz',
-  settings: { useTimer: false, revealAnswer: false, studentResults: true },
-  questions: [
-  { text: 'How confident do you feel about this week\'s material?',
-    options: ['Very confident','Mostly fine','Shaky','Lost'], correct: null, time: 30 },
-  { text: 'Which topic should we spend more time on?',
-    options: ['Loops','Functions','Lists','File I/O'], correct: null, time: 30 },
-  { text: 'How was the pace of today\'s class?',
-    options: ['Too slow','About right','A bit fast','Way too fast'], correct: null, time: 30 },
-  { text: 'What would help you most before the test?',
-    options: ['More examples','Practice problems','A review session','Written notes'], correct: null, time: 30 } ] },
-];
 
 if (bankCount() > 0) {
   console.log('Question banks already seeded — skipping.');
 } else {
   banks.forEach(b => createQuiz({ ...b, mode: 'game' }, true));
-  polls.forEach(p => createQuiz(p, true));
   const n = banks.reduce((s, b) => s + b.questions.length, 0)
-          + polls.reduce((s, p) => s + p.questions.length, 0);
-  console.log(`Seeded ${banks.length} question banks and ${polls.length} example poll (${n} questions).`);
+
+  console.log(`Seeded ${banks.length} question banks (${n} questions).`);
 }
